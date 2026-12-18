@@ -1,4 +1,4 @@
-# 🇵🇪 Peru Travel - App de Turismo e Itinerarios (Beta)
+# Peru Travel - App de Turismo e Itinerarios (Beta)
 
 ![Android](https://img.shields.io/badge/Platform-Android-green.svg)
 ![Kotlin](https://img.shields.io/badge/Language-Kotlin%202.1.0-purple.svg)
@@ -8,26 +8,26 @@
 
 **Peru Travel** es una aplicación móvil nativa para Android diseñada para acompañar a los viajeros en su exploración de los principales destinos turísticos del Perú. La aplicación funciona bajo el enfoque **Offline-First**, permitiendo consultar catálogos de destinos, guías de viaje, frases útiles, listas de equipaje y gestionar itinerarios diarios de forma 100% funcional sin conexión a internet.
 
-> ⚠️ **Estado del Proyecto (Beta):** La versión actual `0.1.0` es una versión funcional en etapa **Beta**. Todos los datos de destinos e itinerarios funcionan localmente mediante **Room** y **DataStore** utilizando catálogos locales estructurados. La integración con servicios backend remotos y pasarela de reservas está preparada a nivel de arquitectura y se habilitará en las siguientes versiones.
+> **Estado del Proyecto (Beta):** La versión actual `0.1.0` es una versión funcional en etapa **Beta**. Todos los datos de destinos e itinerarios funcionan localmente mediante **Room** y **DataStore** utilizando catálogos locales estructurados. La integración con servicios backend remotos y pasarela de reservas está preparada a nivel de arquitectura y se habilitará en las siguientes versiones.
 
 ---
 
-## 🌟 Características Principales
+## Características Principales
 
-- 🏠 **Inicio (Home):** Acceso rápido a destinos destacados, buscador dinámico y accesos a guías locales.
-- 🔍 **Explorar (Explore):** Buscador de destinos por nombre o región, filtrado por categorías (*Cultura*, *Naturaleza*, *Aventura*, *Gastronomía*) y gestión de favoritos.
-- 🗺️ **Planificador de Itinerarios (Planner):** Creación y gestión de viajes por fecha, agregando actividades diarias personalizadas (horarios, ubicaciones y notas), almacenadas en BD local (**Room**).
-- 💖 **Mis Viajes y Favoritos (Trips):** Panel centralizado para revisar todos tus itinerarios guardados y destinos marcados como favoritos.
-- 🎒 **Guía Digital Offline (Guide):**
+- **Inicio (Home):** Acceso rápido a destinos destacados, buscador dinámico y accesos a guías locales.
+- **Explorar (Explore):** Buscador de destinos por nombre o región, filtrado por categorías (*Cultura*, *Naturaleza*, *Aventura*, *Gastronomía*) y gestión de favoritos.
+- **Planificador de Itinerarios (Planner):** Creación y gestión de viajes por fecha, agregando actividades diarias personalizadas (horarios, ubicaciones y notas), almacenadas en BD local (**Room**).
+- **Mis Viajes y Favoritos (Trips):** Panel centralizado para revisar todos tus itinerarios guardados y destinos marcados como favoritos.
+- **Guía Digital Offline (Guide):**
   - **Checklist de Equipaje:** Lista interactiva con progreso, permitiendo marcar e ingresar nuevos elementos.
   - **Consejos de Viaje:** Recomendaciones regionales (soroche/altitud, clima, transporte).
   - **Frases Útiles:** Diccionario de frases esenciales en Español y Quechua.
-- ⚙️ **Perfil y Preferencias (Profile):** Ajustes de moneda (`PEN` / `USD`) y modo offline guardados con **DataStore Preferences**.
-- 📍 **Detalle de Destinos:** Información detallada sobre altitud (m s. n. m.), temporada ideal y accesos directos a consulta de itinerario.
+- **Perfil y Preferencias (Profile):** Ajustes de moneda (`PEN` / `USD`) y modo offline guardados con **DataStore Preferences**.
+- **Detalle de Destinos:** Información detallada sobre altitud (m s. n. m.), temporada ideal y accesos directos a consulta de itinerario.
 
 ---
 
-## 🛠️ Tecnologías y Arquitectura
+## Tecnologías y Arquitectura
 
 La aplicación está desarrollada siguiendo las buenas prácticas modernas de desarrollo en Android (**Android Jetpack**, **Clean Architecture** y patrón **MVVM / MVI** con estado reactivo unificado `UiState`).
 
@@ -44,7 +44,7 @@ La aplicación está desarrollada siguiendo las buenas prácticas modernas de de
 
 ---
 
-## 📋 Requisitos Previos
+## Requisitos Previos
 
 Antes de comenzar, asegúrate de contar con los siguientes elementos instalados en tu equipo:
 
@@ -55,7 +55,7 @@ Antes de comenzar, asegúrate de contar con los siguientes elementos instalados 
 
 ---
 
-## 🚀 Guía de Instalación
+## Guía de Instalación
 
 Sigue estos pasos para clonar, compilar y ejecutar el proyecto localmente:
 
@@ -88,7 +88,7 @@ Si deseas verificar la compilación y ejecutar los unit tests desde la terminal:
 
 ---
 
-## 📱 Guía de Uso de la Aplicación
+## Guía de Uso de la Aplicación
 
 Una vez instalada y ejecutada en tu dispositivo o emulador:
 
@@ -96,7 +96,7 @@ Una vez instalada y ejecutada en tu dispositivo o emulador:
    - Navega a la pestaña **Explorar** desde la barra inferior.
    - Utiliza la barra de búsqueda para filtrar lugares por nombre o región (ej. *Cusco*, *Arequipa*, *Puno*).
    - Filtra por categorías como *Cultura*, *Naturaleza* o *Aventura*.
-   - Toca el ícono de **Corazón** ❤️ para guardar cualquier destino en tus Favoritos.
+   - Toca el ícono de **Corazón** para guardar cualquier destino en tus Favoritos.
 
 2. **Crear y Organizar un Itinerario:**
    - Navega a la pestaña **Planificar**.
@@ -117,7 +117,7 @@ Una vez instalada y ejecutada en tu dispositivo o emulador:
 
 ---
 
-## 📁 Estructura del Proyecto
+## Estructura del Proyecto
 
 ```text
 peru-travel-app/
@@ -142,7 +142,7 @@ peru-travel-app/
 
 ---
 
-## 🗺️ Próximos Pasos (Roadmap v1.0)
+## Próximos Pasos (Roadmap v1.0)
 
 - [ ] Integración con API REST remota para sincronización de catálogo de destinos.
 - [ ] Sistema de Autenticación de usuarios (JWT / Firebase Auth).
@@ -151,6 +151,6 @@ peru-travel-app/
 
 ---
 
-## 📄 Licencia
+## Licencia
 
 Este proyecto está bajo la Licencia MIT - consulta el archivo [LICENSE](LICENSE) para más detalles.

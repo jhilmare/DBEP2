@@ -1,0 +1,36 @@
+package com.perutravel.app.di
+
+import com.perutravel.app.feature.destination.data.DestinationRepositoryImpl
+import com.perutravel.app.feature.destination.domain.DestinationRepository
+import com.perutravel.app.feature.guide.data.GuideRepositoryImpl
+import com.perutravel.app.feature.guide.domain.GuideRepository
+import com.perutravel.app.feature.planner.data.TripRepositoryImpl
+import com.perutravel.app.feature.planner.domain.TripRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindDestinationRepository(
+        impl: DestinationRepositoryImpl
+    ): DestinationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTripRepository(
+        impl: TripRepositoryImpl
+    ): TripRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindGuideRepository(
+        impl: GuideRepositoryImpl
+    ): GuideRepository
+}

@@ -1,0 +1,111 @@
+package com.perutravel.app.di
+
+import android.content.Context
+import androidx.room.Room
+import com.perutravel.app.BuildConfig
+import com.perutravel.app.core.common.DefaultDispatcherProvider
+import com.perutravel.app.core.common.DispatcherProvider
+import com.perutravel.app.core.database.PeruTravelDatabase
+import com.perutravel.app.core.database.dao.ChecklistItemDao
+import com.perutravel.app.core.database.dao.DestinationDao
+import com.perutravel.app.core.database.dao.FavoriteDao
+import com.perutravel.app.core.database.dao.ItineraryItemDao
+import com.perutravel.app.core.database.dao.TripDao
+import com.perutravel.app.core.network.NetworkConfig
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.TimeUnit
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object CoreModule {
+
+    @Provides
+    @Singleton
+    fun provideDispatcherProvider(): DispatcherProvider = DefaultDispatcherProvider()
+
+    @Provides
+    @Singleton
+    fun provideJson(): Json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+        isLenient = true
+    }
+
+    @Provides
+    @Singleton
+    fun provideNetworkConfig(): NetworkConfig = NetworkConfig()
+
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(): OkHttpClient {
+        val logging = HttpLoggingInterceptor().apply {
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BASIC
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
+        }
+        return OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .addInterceptor(logging)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(
+        networkConfig: NetworkConfig,
+        okHttpClient: OkHttpClient,
+        json: Json
+    ): Retrofit {
+        val contentType = "application/json".toMediaType()
+        return Retrofit.Builder()
+            .baseUrl(networkConfig.baseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideDatabase(@ApplicationContext context: Context): PeruTravelDatabase =
+        Room.databaseBuilder(
+            context,
+            PeruTravelDatabase::class.java,
+            PeruTravelDatabase.DATABASE_NAME
+        )
+            .fallbackToDestructiveMigration()
+            .build()
+
+    @Provides
+    fun provideDestinationDao(database: PeruTravelDatabase): DestinationDao =
+        database.destinationDao()
+
+    @Provides
+    fun provideFavoriteDao(database: PeruTravelDatabase): FavoriteDao =
+        database.favoriteDao()
+
+    @Provides
+    fun provideTripDao(database: PeruTravelDatabase): TripDao =
+        database.tripDao()
+
+    @Provides
+    fun provideItineraryItemDao(database: PeruTravelDatabase): ItineraryItemDao =
+        database.itineraryItemDao()
+
+    @Provides
+    fun provideChecklistItemDao(database: PeruTravelDatabase): ChecklistItemDao =
+        database.checklistItemDao()
+}
