@@ -25,8 +25,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.graphics.Color as AndroidColor
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.FormatListBulleted
@@ -35,6 +38,7 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -73,6 +77,7 @@ import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
 
 private val PUNO_CENTER = GeoPoint(-15.8402, -70.0219)
 
@@ -138,8 +143,13 @@ fun MapScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showGpsRationale = false }) {
-                    Text("Explorar sin GPS")
+                TextButton(
+                    onClick = {
+                        showGpsRationale = false
+                        viewModel.usePunoDemoLocation()
+                    }
+                ) {
+                    Text("Usar Puno centro")
                 }
             }
         )
@@ -217,10 +227,32 @@ fun MapScreen(
                     )
                 }
                 items(MapFilter.entries) { filter ->
+                    val count = when (filter) {
+                        MapFilter.ALL -> state.allItems.size
+                        MapFilter.PLACES -> state.allItems.count { it.type == MapItemType.PLACE }
+                        MapFilter.BUSINESSES -> state.allItems.count { it.type == MapItemType.BUSINESS }
+                    }
                     FilterChip(
                         selected = state.selectedFilter == filter,
                         onClick = { viewModel.selectFilter(filter) },
-                        label = { Text(filter.label) }
+                        label = { Text("${filter.label} ($count)") }
+                    )
+                }
+            }
+
+            if (state.isUsingLocalFallback) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "Modo local: mostrando atractivos y negocios de Puno sin depender del servidor.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
             }
@@ -269,6 +301,7 @@ fun MapScreen(
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         OsmMapContainer(
                             items = state.visibleItems,
+                            selectedItem = state.selectedItem,
                             userLat = state.userLat,
                             userLng = state.userLng,
                             onMarkerClick = { item -> viewModel.selectItem(item) }
@@ -316,6 +349,7 @@ fun MapScreen(
 @Composable
 private fun OsmMapContainer(
     items: List<MapPointItem>,
+    selectedItem: MapPointItem?,
     userLat: Double?,
     userLng: Double?,
     onMarkerClick: (MapPointItem) -> Unit
@@ -338,40 +372,104 @@ private fun OsmMapContainer(
         }
     }
 
-    AndroidView(
-        factory = { mapView },
-        update = { view ->
-            view.overlays.clear()
+    Box(modifier = Modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { mapView },
+            update = { view ->
+                view.overlays.clear()
 
-            items.forEach { item ->
-                val marker = Marker(view).apply {
-                    position = GeoPoint(item.latitude, item.longitude)
-                    title = item.name
-                    snippet = "${item.type.label} · ${item.category}"
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                    setOnMarkerClickListener { _, _ ->
-                        onMarkerClick(item)
-                        view.controller.animateTo(position)
-                        true
-                    }
+                val origin = if (userLat != null && userLng != null) {
+                    GeoPoint(userLat, userLng)
+                } else {
+                    PUNO_CENTER
                 }
-                view.overlays.add(marker)
-            }
 
-            if (userLat != null && userLng != null) {
-                val userPoint = GeoPoint(userLat, userLng)
+                // Trazo directo en azul cobalto entre el origen y el punto seleccionado (sin API de pago)
+                if (selectedItem != null) {
+                    val line = Polyline().apply {
+                        setPoints(listOf(origin, GeoPoint(selectedItem.latitude, selectedItem.longitude)))
+                        outlinePaint.color = AndroidColor.parseColor("#0057FF")
+                        outlinePaint.strokeWidth = 7f
+                    }
+                    view.overlays.add(line)
+                }
+
+                items.forEach { item ->
+                    val marker = Marker(view).apply {
+                        position = GeoPoint(item.latitude, item.longitude)
+                        title = item.name
+                        snippet = "${item.type.label} · ${item.category}"
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        setOnMarkerClickListener { _, _ ->
+                            onMarkerClick(item)
+                            view.controller.animateTo(position)
+                            true
+                        }
+                    }
+                    view.overlays.add(marker)
+                }
+
                 val userMarker = Marker(view).apply {
-                    position = userPoint
-                    title = "Tu ubicación"
+                    position = origin
+                    title = if (userLat != null && userLng != null) "Tu ubicación" else "Centro de Puno"
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 }
                 view.overlays.add(userMarker)
-            }
 
-            view.invalidate()
-        },
-        modifier = Modifier.fillMaxSize()
-    )
+                view.invalidate()
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Controles rápidos locales de zoom y centrado en Puno
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 3.dp
+            ) {
+                IconButton(onClick = { mapView.controller.zoomIn() }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Outlined.Add, contentDescription = "Acercar")
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 3.dp
+            ) {
+                IconButton(onClick = { mapView.controller.zoomOut() }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Outlined.Remove, contentDescription = "Alejar")
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                tonalElevation = 3.dp,
+                shadowElevation = 3.dp
+            ) {
+                IconButton(
+                    onClick = {
+                        mapView.controller.animateTo(PUNO_CENTER)
+                        mapView.controller.setZoom(13.0)
+                    },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.CenterFocusStrong,
+                        contentDescription = "Centrar en Puno",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

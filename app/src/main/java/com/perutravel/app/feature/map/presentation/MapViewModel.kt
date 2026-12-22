@@ -47,6 +47,7 @@ data class MapUiState(
     val userLat: Double? = null,
     val userLng: Double? = null,
     val isGpsEnabled: Boolean = false,
+    val isUsingLocalFallback: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 ) {
@@ -100,6 +101,10 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    fun usePunoDemoLocation() {
+        onLocationUpdated(-15.8402, -70.0219)
+    }
+
     fun loadMapData() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -144,15 +149,23 @@ class MapViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         allItems = places + businesses,
+                        isUsingLocalFallback = false,
                         isLoading = false,
                         errorMessage = null
                     )
                 }
-            } catch (t: Throwable) {
+            } catch (_: Throwable) {
+                val lat = _uiState.value.userLat ?: -15.8402
+                val lng = _uiState.value.userLng ?: -70.0219
+                val fallback = LOCAL_PUNO_FALLBACK.map { item ->
+                    item.copy(distanceKm = haversineKm(lat, lng, item.latitude, item.longitude))
+                }
                 _uiState.update {
                     it.copy(
+                        allItems = fallback,
+                        isUsingLocalFallback = true,
                         isLoading = false,
-                        errorMessage = t.message ?: "No se pudieron cargar los puntos del mapa."
+                        errorMessage = null
                     )
                 }
             }
@@ -168,5 +181,87 @@ class MapViewModel @Inject constructor(
             sin(dLon / 2) * sin(dLon / 2)
         val c = 2 * atan2(sqrt(a), sqrt(1 - a))
         return ((r * c) * 100.0).roundToInt() / 100.0
+    }
+
+    companion object {
+        private val LOCAL_PUNO_FALLBACK = listOf(
+            MapPointItem(
+                id = "puno-uros",
+                name = "Islas Flotantes de los Uros",
+                category = "CULTURA",
+                region = "Puno",
+                description = "Islas artificiales de totora sobre el Lago Titicaca, habitadas por comunidades ancestrales.",
+                address = "Lago Titicaca, Puno",
+                latitude = -15.8195,
+                longitude = -69.9708,
+                type = MapItemType.PLACE
+            ),
+            MapPointItem(
+                id = "puno-taquile",
+                name = "Isla Taquile",
+                category = "NATURALEZA",
+                region = "Puno",
+                description = "Famosa por sus paisajes sobre el Titicaca y sus tejidos Patrimonio Inmaterial de la UNESCO.",
+                address = "Lago Titicaca, Puno",
+                latitude = -15.7706,
+                longitude = -69.6873,
+                type = MapItemType.PLACE
+            ),
+            MapPointItem(
+                id = "puno-sillustani",
+                name = "Chullpas de Sillustani",
+                category = "HISTORIA",
+                region = "Puno",
+                description = "Complejo funerario preinca e inca con torres de piedra frente a la laguna Umayo.",
+                address = "Atuncolla, Puno",
+                latitude = -15.7219,
+                longitude = -70.1586,
+                type = MapItemType.PLACE
+            ),
+            MapPointItem(
+                id = "puno-kuntur-wasi",
+                name = "Mirador Kuntur Wasi",
+                category = "NATURALEZA",
+                region = "Puno",
+                description = "Mirador panorámico con vista privilegiada de la ciudad de Puno y la bahía del lago.",
+                address = "Jr. Kuntur Wasi, Puno",
+                latitude = -15.8473,
+                longitude = -70.0329,
+                type = MapItemType.PLACE
+            ),
+            MapPointItem(
+                id = "bus-mojsa",
+                name = "Mojsa Restaurant",
+                category = "RESTAURANTE",
+                region = "Puno",
+                description = "Cocina novoandina frente a la Plaza de Armas de Puno.",
+                address = "Jr. Lima 635, Puno",
+                latitude = -15.8409,
+                longitude = -70.0277,
+                type = MapItemType.BUSINESS
+            ),
+            MapPointItem(
+                id = "bus-ghl",
+                name = "Hotel GHL Lago Titicaca",
+                category = "HOTEL",
+                region = "Puno",
+                description = "Hotel panorámico ubicado en la Isla Esteves a orillas del lago.",
+                address = "Isla Esteves s/n, Puno",
+                latitude = -15.8239,
+                longitude = -70.0029,
+                type = MapItemType.BUSINESS
+            ),
+            MapPointItem(
+                id = "bus-titicaca-explorer",
+                name = "Titicaca Explorer Tours",
+                category = "AGENCIA",
+                region = "Puno",
+                description = "Salidas diarias a las islas Uros, Taquile y Amantaní.",
+                address = "Av. Titicaca 115, Puno",
+                latitude = -15.8384,
+                longitude = -70.0185,
+                type = MapItemType.BUSINESS
+            )
+        )
     }
 }
