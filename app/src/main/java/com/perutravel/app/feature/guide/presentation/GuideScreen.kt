@@ -130,7 +130,7 @@ private fun ChecklistTab(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer
                 )
@@ -206,7 +206,7 @@ private fun TipsTab(state: GuideUiState) {
         items(state.tips, key = { it.id }) { tip ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(22.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -242,7 +242,7 @@ private fun PhrasesTab(state: GuideUiState) {
         items(state.phrases, key = { it.id }) { phrase ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(22.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

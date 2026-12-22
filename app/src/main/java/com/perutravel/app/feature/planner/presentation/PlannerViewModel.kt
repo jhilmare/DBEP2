@@ -2,6 +2,10 @@ package com.perutravel.app.feature.planner.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.perutravel.app.core.datastore.PreferencesDataStore
+import com.perutravel.app.core.datastore.UserPreferences
+import com.perutravel.app.feature.auth.domain.AuthRepository
+import com.perutravel.app.feature.auth.domain.User
 import com.perutravel.app.feature.booking.domain.Booking
 import com.perutravel.app.feature.booking.domain.BookingRepository
 import com.perutravel.app.feature.destination.domain.Destination
@@ -24,6 +28,7 @@ data class PlannerUiState(
     val trips: List<Trip> = emptyList(),
     val bookings: List<Booking> = emptyList(),
     val destinations: List<Destination> = emptyList(),
+    val currencyCode: String = "PEN",
     val validationError: String? = null
 )
 
@@ -31,7 +36,9 @@ data class PlannerUiState(
 class PlannerViewModel @Inject constructor(
     private val tripRepository: TripRepository,
     private val destinationRepository: DestinationRepository,
-    private val bookingRepository: BookingRepository
+    private val bookingRepository: BookingRepository,
+    authRepository: AuthRepository,
+    preferencesDataStore: PreferencesDataStore
 ) : ViewModel() {
 
     private val validationErrorFlow = MutableStateFlow<String?>(null)
@@ -45,13 +52,31 @@ class PlannerViewModel @Inject constructor(
     val uiState: StateFlow<PlannerUiState> = combine(
         tripRepository.observeTrips(),
         bookingRepository.observeAllBookings(),
+        authRepository.currentUser,
         destinationRepository.observeDestinations(),
+        preferencesDataStore.userPreferences,
         validationErrorFlow
-    ) { trips, bookings, destinations, error ->
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val trips = values[0] as List<Trip>
+        @Suppress("UNCHECKED_CAST")
+        val allBookings = values[1] as List<Booking>
+        val user = values[2] as User?
+        @Suppress("UNCHECKED_CAST")
+        val destinations = values[3] as List<Destination>
+        val prefs = values[4] as UserPreferences
+        val error = values[5] as String?
+
+        val userBookings = if (user != null) {
+            allBookings.filter { it.userId == user.id || it.userEmail == user.email }
+        } else {
+            allBookings
+        }
         PlannerUiState(
             trips = trips,
-            bookings = bookings,
+            bookings = userBookings,
             destinations = destinations,
+            currencyCode = prefs.currencyCode,
             validationError = error
         )
     }.stateIn(

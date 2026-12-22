@@ -1,5 +1,6 @@
 package com.perutravel.app.feature.trips.presentation
 
+import com.perutravel.app.core.common.CurrencyFormatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -106,7 +107,7 @@ fun TripsScreen(
                                 .clickable { onOpenBooking(booking.destinationId) },
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.elevatedCardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
                             )
                         ) {
                             Column(
@@ -149,7 +150,7 @@ fun TripsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Monto: S/ ${"%.2f".format(booking.totalPricePen)} PEN",
+                                        text = "Monto: ${CurrencyFormatter.format(booking.totalPricePen, state.currencyCode)}",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -243,7 +244,7 @@ fun TripsScreen(
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
@@ -257,7 +258,7 @@ fun TripsScreen(
                     Text("• Correo: ${booking.userEmail}", style = MaterialTheme.typography.bodyMedium)
                     Text("• Fecha del Tour: ${booking.bookingDateIso}", style = MaterialTheme.typography.bodyMedium)
                     Text("• Número de Viajeros: ${booking.numberOfTravelers} pax", style = MaterialTheme.typography.bodyMedium)
-                    Text("• Precio Total: S/ ${"%.2f".format(booking.totalPricePen)} PEN", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text("• Precio Total: ${CurrencyFormatter.format(booking.totalPricePen, state.currencyCode)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Text("• Estado: ${booking.status.label}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
 
                     if (booking.specialRequests.isNotBlank()) {

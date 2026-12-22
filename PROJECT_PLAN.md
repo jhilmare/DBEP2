@@ -1,39 +1,40 @@
-# Perú Travel — estado y plan del proyecto
+# Perú Travel — Estado y Plan del Proyecto
 
-## Estado actual (Fases 1–7 y Fase 9 base implementadas)
+## Estado actual (Módulos locales y arquitectura v0.1.0 completos)
 
-El proyecto Android base en `DBEP2` fue migrado de la plantilla `com.example.dbep` a `com.perutravel.app` manteniendo un único módulo `:app` con Kotlin DSL y Jetpack Compose.
+El proyecto Android en `DBEP2` (`com.perutravel.app`) está estructurado en un único módulo `:app` con Kotlin DSL, Jetpack Compose, Hilt, Room v4 y DataStore Preferences.
 
-### Cambios aplicados
+### Cambios implementados
 
-- **Fase 1 (arquitectura y convenciones):** estructura por capas bajo `com.perutravel.app` (`core/common`, `core/designsystem`, `core/navigation`, `core/network`, `core/database`, `core/datastore`, `di` y `feature/{home,explore,destination,planner,trips,guide,profile,booking}`). Contratos `AppError`, `AppResult`, `UiState` y `DispatcherProvider`.
-- **Fase 2 (identidad y dependencias):**
-  - `rootProject.name = "PeruTravel"`, `namespace = "com.perutravel.app"`, `applicationId = "com.perutravel.app"`, nombre visible **Perú Travel**.
-  - Catálogo `gradle/libs.versions.toml` actualizado con Navigation Compose, Lifecycle ViewModel/Runtime Compose, Hilt + KSP, Room + KSP, Preferences DataStore, Retrofit, OkHttp, Kotlin Serialization, Coil 3.5.0 y Material Icons Extended.
-  - Se excluyen Maps SDK y Location Services hasta disponer de credenciales y pasar a la Fase 8.
-  - Java compatibility actualizada a `JavaVersion.VERSION_17` (requerido por Gradle 9 / AGP 9).
-- **Fase 3 (sistema visual y navegación):** tema `PeruTravelTheme` (claro/oscuro con paleta inspirada en el Perú) y barra inferior de 5 secciones (`Inicio`, `Explorar`, `Planificar`, `Viajes`, `Perfil`) con Navigation Compose type-safe.
-- **Fases 4–6 (flujo local funcional):**
-  - Base Room (`PeruTravelDatabase`) con entidades `destinations`, `favorites` y `trips`.
-  - Catálogo local inicial claramente etiquetado como datos de demostración (`DemoDestinationCatalog`).
-  - `Inicio`, `Explorar` (búsqueda y filtro por categoría), `Detalle del destino` (guardar/quitar favorito persistido en Room), `Viajes` (itinerarios y favoritos persistidos) y `Perfil` (moneda `PEN`/`USD` y modo sin conexión en DataStore).
-- **Fase 7 (CRUD real de itinerarios diarios):**
-  - Tabla `itinerary_items` vinculada a `trips` mediante clave foránea (`CASCADE`).
-  - `TripRepository` / `TripRepositoryImpl`, `TripValidator` y `PlannerScreen` con creación/eliminación de viajes y actividades diarias vinculables a destinos.
-- **Fase 9 (guía digital offline):**
-  - `PeruTravelDatabase` v3 con tabla `checklist_items`.
-  - `GuideLocalCatalog`, `GuideRepository` / `GuideRepositoryImpl`, `GuideViewModel` y `GuideScreen` con pestañas **Checklist** (barra de progreso, marcado persistente e ítems personalizados), **Consejos** (altura, capas, efectivo, boletos, seguridad offline) y **Frases** (español / quechua / inglés).
+- **Arquitectura base (`core/` y `di/`):**
+  - Capas `core/common`, `core/designsystem`, `core/navigation`, `core/network`, `core/database`, `core/datastore` y `di` (`CoreModule`, `RepositoryModule`).
+  - Contratos `AppError`, `AppResult`, `UiState` y `DispatcherProvider`.
+  - 9 módulos `feature/`: `auth`, `booking`, `destination`, `explore`, `guide`, `home`, `planner`, `profile`, `trips`.
+- **Sistema visual y navegación:**
+  - `PeruTravelTheme` (claro/oscuro) con **paleta azulada** inspirada en el Lago Titicaca, el cielo andino y la costa peruana.
+  - Navegación type-safe con `@Serializable` en 10 rutas: 5 de barra inferior (`Inicio`, `Explorar`, `Planificar`, `Viajes`, `Perfil`) y 5 secundarias (`DestinationDetail`, `Guide`, `Booking`, `Login`, `Register`).
+- **Base de datos local (`PeruTravelDatabase` v4):**
+  - 6 entidades: `destinations`, `favorites`, `trips`, `itinerary_items` (FK a `trips` con `CASCADE`), `checklist_items` y `bookings`.
+  - Migraciones explícitas (`MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`) en reemplazo de `fallbackToDestructiveMigration()`.
+- **Catálogo, exploración y favoritos (`home`, `explore`, `destination`):**
+  - Catálogo inicial de demostración (`DemoDestinationCatalog`) con 6 destinos marcados con `isDemoData = true`.
+  - Búsqueda por texto y filtro por categoría en tiempo real, y favoritos persistidos en Room.
+- **Planificador y vista de viajes (`planner`, `trips`):**
+  - CRUD real de viajes y actividades diarias con validaciones en `TripValidator`.
+  - Filtrado de reservas por usuario autenticado aplicado de forma consistente en `BookingViewModel`, `PlannerViewModel` y `TripsViewModel`.
+- **Reservas locales (`booking`):**
+  - Creación, listado, cancelación (`CANCELLED`) y eliminación de reservas persistidas en Room.
+- **Autenticación y perfil (`auth`, `profile`):**
+  - Login/registro local por correo, modo Invitado e inicio de sesión con Google vía Android Credential Manager (con selector de respaldo local).
+  - Visualización de **nombre**, **correo**, **proveedor** y **foto de perfil de Google** (cargada con Coil 3 y fallback de inicial) en `ProfileScreen`.
+  - Preferencias de moneda (`PEN`/`USD`), idioma y modo sin conexión en `PreferencesDataStore`.
+- **Guía digital offline (`guide`):**
+  - Checklist con progreso persistente e ítems personalizados, 5 consejos regionales y 6 frases en Español / Quechua / Inglés.
+- **Pruebas unitarias (`app/src/test/`):**
+  - `AppResultTest`, `AuthRepositoryTest`, `BookingRepositoryTest` y `TripValidatorTest`.
 
-### Servicios y credenciales pendientes
+### Servicios y credenciales pendientes para producción
 
-- **Mapas/rutas (Fase 8):** clave restringida de Google Maps Platform o proveedor alternativo. No se dibujan rutas simuladas.
-- **Clima:** proveedor y API key por definir.
-- **Asistente IA:** endpoint y credencial administrados por un backend (nunca en el APK).
-- **Usuarios y reservaciones (Fase 10):** URL y contrato del backend + autenticación. No se confirman reservas ni pagos ficticios.
-- **Catálogo turístico:** fuentes verificadas para precios, horarios, distancias y disponibilidad.
-
-### Siguientes pasos
-
-1. Sincronizar y compilar en Android Studio (`:app:assembleDebug` y `:app:testDebugUnitTest`).
-2. Fase 8: integración de mapas/rutas reales cuando se disponga de credenciales.
-3. Fase 10–11: backend de reservas, autenticación, pruebas instrumentadas y optimización.
+- **Mapas/rutas:** API key restringida de proveedor de mapas.
+- **Backend y autenticación real:** Endpoint REST confirmado, hashing seguro/JWT en servidor y OAuth Client ID real de Google.
+- **Catálogo turístico y reservas reales:** Fuentes verificadas para precios, horarios y pasarela de pagos.

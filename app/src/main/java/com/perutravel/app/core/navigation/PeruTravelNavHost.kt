@@ -3,8 +3,10 @@ package com.perutravel.app.core.navigation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +45,10 @@ fun PeruTravelAppRoot() {
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
                     TopLevelDestination.entries.forEach { destination ->
                         val isSelected = currentDestination?.hierarchy?.any {
                             it.hasRoute(destination.route::class)
@@ -59,6 +64,13 @@ fun PeruTravelAppRoot() {
                                     restoreState = true
                                 }
                             },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
                             icon = {
                                 Icon(
                                     imageVector = if (isSelected) {
@@ -78,7 +90,7 @@ fun PeruTravelAppRoot() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = HomeRoute,
+            startDestination = LoginRoute,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -110,14 +122,20 @@ fun PeruTravelAppRoot() {
             }
             composable<ProfileRoute> {
                 ProfileScreen(
-                    onNavigateToLogin = { navController.navigate(LoginRoute) }
+                    onNavigateToLogin = {
+                        navController.navigate(LoginRoute) {
+                            popUpTo(0) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
             composable<LoginRoute> {
                 LoginScreen(
                     onLoginSuccess = {
                         navController.navigate(HomeRoute) {
-                            popUpTo(HomeRoute) { inclusive = true }
+                            popUpTo(LoginRoute) { inclusive = true }
+                            launchSingleTop = true
                         }
                     },
                     onNavigateToRegister = {
@@ -130,7 +148,8 @@ fun PeruTravelAppRoot() {
                     onBack = { navController.popBackStack() },
                     onRegisterSuccess = {
                         navController.navigate(HomeRoute) {
-                            popUpTo(HomeRoute) { inclusive = true }
+                            popUpTo(LoginRoute) { inclusive = true }
+                            launchSingleTop = true
                         }
                     }
                 )

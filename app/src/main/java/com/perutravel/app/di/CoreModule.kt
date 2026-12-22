@@ -11,6 +11,7 @@ import com.perutravel.app.core.database.dao.ChecklistItemDao
 import com.perutravel.app.core.database.dao.DestinationDao
 import com.perutravel.app.core.database.dao.FavoriteDao
 import com.perutravel.app.core.database.dao.ItineraryItemDao
+import com.perutravel.app.core.database.dao.ReviewDao
 import com.perutravel.app.core.database.dao.TripDao
 import com.perutravel.app.core.network.NetworkConfig
 import dagger.Module
@@ -87,7 +88,12 @@ object CoreModule {
             PeruTravelDatabase::class.java,
             PeruTravelDatabase.DATABASE_NAME
         )
-            .fallbackToDestructiveMigration()
+            .addMigrations(
+                PeruTravelDatabase.MIGRATION_1_2,
+                PeruTravelDatabase.MIGRATION_2_3,
+                PeruTravelDatabase.MIGRATION_3_4,
+                PeruTravelDatabase.MIGRATION_4_5
+            )
             .build()
 
     @Provides
@@ -113,4 +119,8 @@ object CoreModule {
     @Provides
     fun provideBookingDao(database: PeruTravelDatabase): BookingDao =
         database.bookingDao()
+
+    @Provides
+    fun provideReviewDao(database: PeruTravelDatabase): ReviewDao =
+        database.reviewDao()
 }

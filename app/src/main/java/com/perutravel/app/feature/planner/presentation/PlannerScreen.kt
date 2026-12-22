@@ -1,5 +1,6 @@
 package com.perutravel.app.feature.planner.presentation
 
+import com.perutravel.app.core.common.CurrencyFormatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -79,6 +80,8 @@ fun PlannerScreen(
     var showNewTripDialog by remember { mutableStateOf(false) }
     var activeTripForActivity by remember { mutableStateOf<Trip?>(null) }
     var selectedBookingForDetail by remember { mutableStateOf<Booking?>(null) }
+    var tripToDelete by remember { mutableStateOf<Trip?>(null) }
+    var activityIdToDelete by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -151,6 +154,7 @@ fun PlannerScreen(
                     items(state.bookings, key = { it.id }) { booking ->
                         BookingPlanCard(
                             booking = booking,
+                            currencyCode = state.currencyCode,
                             onConsultDetails = {
                                 selectedBookingForDetail = booking
                             },
@@ -177,8 +181,8 @@ fun PlannerScreen(
                                 viewModel.clearValidationError()
                                 activeTripForActivity = trip
                             },
-                            onDeleteTrip = { viewModel.deleteTrip(trip.id) },
-                            onDeleteActivity = { itemId -> viewModel.deleteActivity(itemId) }
+                            onDeleteTrip = { tripToDelete = trip },
+                            onDeleteActivity = { itemId -> activityIdToDelete = itemId }
                         )
                     }
                 }
@@ -188,6 +192,60 @@ fun PlannerScreen(
                 }
             }
         }
+    }
+
+    // Confirmación antes de eliminar un itinerario
+    tripToDelete?.let { trip ->
+        AlertDialog(
+            onDismissRequest = { tripToDelete = null },
+            title = { Text("¿Eliminar itinerario?") },
+            text = {
+                Text(
+                    "Se eliminará \"${trip.title}\" junto con todas sus actividades diarias guardadas. Esta acción no se puede deshacer."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteTrip(trip.id)
+                        tripToDelete = null
+                    }
+                ) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { tripToDelete = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    // Confirmación antes de eliminar una actividad
+    activityIdToDelete?.let { itemId ->
+        AlertDialog(
+            onDismissRequest = { activityIdToDelete = null },
+            title = { Text("¿Eliminar actividad?") },
+            text = {
+                Text("Esta actividad se quitará del itinerario.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteActivity(itemId)
+                        activityIdToDelete = null
+                    }
+                ) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { activityIdToDelete = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 
     // Modal de Detalle Completo de Reserva
@@ -243,6 +301,7 @@ fun PlannerScreen(
 @Composable
 private fun BookingPlanCard(
     booking: Booking,
+    currencyCode: String,
     onConsultDetails: () -> Unit,
     onOpenBookingScreen: () -> Unit
 ) {
@@ -250,7 +309,7 @@ private fun BookingPlanCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
         )
     ) {
         Column(
@@ -301,7 +360,7 @@ private fun BookingPlanCard(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Monto Total: S/ ${"%.2f".format(booking.totalPricePen)} PEN",
+                        text = "Monto Total: ${CurrencyFormatter.format(booking.totalPricePen, currencyCode)}",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
@@ -344,7 +403,7 @@ private fun BookingDetailDialog(
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
@@ -358,7 +417,7 @@ private fun BookingDetailDialog(
                 Text("• Correo de contacto: ${booking.userEmail}", style = MaterialTheme.typography.bodyMedium)
                 Text("• Fecha del Tour: ${booking.bookingDateIso}", style = MaterialTheme.typography.bodyMedium)
                 Text("• Pasajeros incluidos: ${booking.numberOfTravelers}", style = MaterialTheme.typography.bodyMedium)
-                Text("• Monto total abonado: S/ ${"%.2f".format(booking.totalPricePen)} PEN", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("• Monto total abonado: ${CurrencyFormatter.format(booking.totalPricePen, state.currencyCode)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Text("• Estado actual: ${booking.status.label}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 Text("• Fecha de registro: ${booking.createdAtIso}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -394,7 +453,7 @@ private fun TripCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
     ) {
         Column(
@@ -444,7 +503,7 @@ private fun TripCard(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(8.dp)
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Text(
                                 text = "Día $day",
@@ -495,7 +554,7 @@ private fun TripCard(
             } else {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -658,7 +717,7 @@ private fun NewTripDialog(
                 // Duración y Resumen Calculado
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {

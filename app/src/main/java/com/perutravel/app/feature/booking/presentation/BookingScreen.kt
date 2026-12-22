@@ -1,5 +1,6 @@
 package com.perutravel.app.feature.booking.presentation
 
+import com.perutravel.app.core.common.CurrencyFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -298,7 +299,7 @@ fun BookingScreen(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "Precio referencial: S/ ${"%.2f".format(pricePerPerson)} PEN por persona",
+                                    text = "Precio referencial: ${CurrencyFormatter.format(pricePerPerson, state.currencyCode)} por persona",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -324,7 +325,7 @@ fun BookingScreen(
                                 state.errorMessage?.let { error ->
                                     Surface(
                                         color = MaterialTheme.colorScheme.errorContainer,
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(18.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
@@ -369,7 +370,7 @@ fun BookingScreen(
                                 // Selector de número de viajeros
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(18.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -441,7 +442,7 @@ fun BookingScreen(
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        "S/ ${"%.2f".format(pricePerPerson)} x $numberOfTravelers",
+                                        "${CurrencyFormatter.format(pricePerPerson, state.currencyCode)} x $numberOfTravelers",
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -461,7 +462,7 @@ fun BookingScreen(
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        "S/ ${"%.2f".format(totalPrice)} PEN",
+                                        CurrencyFormatter.format(totalPrice, state.currencyCode),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -509,6 +510,7 @@ fun BookingScreen(
                             items(state.userBookings, key = { it.id }) { booking ->
                                 BookingItemCard(
                                     booking = booking,
+                                    currencyCode = state.currencyCode,
                                     onCancel = { bookingToCancel = booking },
                                     onDelete = { bookingToDelete = booking }
                                 )
@@ -524,6 +526,7 @@ fun BookingScreen(
 @Composable
 private fun BookingItemCard(
     booking: Booking,
+    currencyCode: String,
     onCancel: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -593,7 +596,7 @@ private fun BookingItemCard(
             if (booking.specialRequests.isNotBlank()) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -610,32 +613,38 @@ private fun BookingItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Monto Total: S/ ${"%.2f".format(booking.totalPricePen)} PEN",
+                    text = "Monto Total: ${CurrencyFormatter.format(booking.totalPricePen, currencyCode)}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (booking.status == BookingStatus.CONFIRMED) {
-                        OutlinedButton(onClick = onCancel) {
-                            Icon(Icons.Outlined.Cancel, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Cancelar", color = MaterialTheme.colorScheme.error)
-                        }
+                if (booking.status == BookingStatus.CONFIRMED) {
+                    OutlinedButton(onClick = onCancel) {
+                        Icon(
+                            Icons.Outlined.Cancel,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Cancelar", color = MaterialTheme.colorScheme.error)
                     }
-
+                } else {
                     OutlinedButton(
                         onClick = onDelete,
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         )
                     ) {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Eliminar de la BD")
-                        if (booking.status == BookingStatus.CANCELLED) {
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Borrar del Historial")
-                        }
+                        Icon(
+                            Icons.Outlined.DeleteOutline,
+                            contentDescription = "Borrar reserva cancelada"
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Borrar")
                     }
                 }
             }

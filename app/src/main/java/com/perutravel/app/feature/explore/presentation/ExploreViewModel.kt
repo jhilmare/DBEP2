@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.perutravel.app.feature.destination.domain.Destination
 import com.perutravel.app.feature.destination.domain.DestinationCategory
+import com.perutravel.app.feature.destination.domain.DestinationRatingSummary
 import com.perutravel.app.feature.destination.domain.DestinationRepository
+import com.perutravel.app.feature.destination.domain.ReviewRepository
+import com.perutravel.app.feature.destination.domain.toRatingSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,12 +21,14 @@ data class ExploreUiState(
     val query: String = "",
     val selectedCategory: DestinationCategory? = null,
     val destinations: List<Destination> = emptyList(),
-    val favoriteIds: Set<String> = emptySet()
+    val favoriteIds: Set<String> = emptySet(),
+    val ratingsByDestination: Map<String, DestinationRatingSummary> = emptyMap()
 )
 
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
-    private val destinationRepository: DestinationRepository
+    private val destinationRepository: DestinationRepository,
+    private val reviewRepository: ReviewRepository
 ) : ViewModel() {
 
     private val queryFlow = MutableStateFlow("")
@@ -32,6 +37,7 @@ class ExploreViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             destinationRepository.ensureSeedData()
+            reviewRepository.ensureSeedReviews()
         }
     }
 
@@ -39,8 +45,9 @@ class ExploreViewModel @Inject constructor(
         queryFlow,
         selectedCategoryFlow,
         destinationRepository.observeDestinations(),
-        destinationRepository.observeFavoriteIds()
-    ) { query, category, destinations, favoriteIds ->
+        destinationRepository.observeFavoriteIds(),
+        reviewRepository.observeAllReviews()
+    ) { query, category, destinations, favoriteIds, reviews ->
         val trimmed = query.trim()
         val filtered = destinations.filter { item ->
             val matchesCategory = category == null || item.category == category
@@ -50,11 +57,16 @@ class ExploreViewModel @Inject constructor(
                 item.summary.contains(trimmed, ignoreCase = true)
             matchesCategory && matchesQuery
         }
+        val ratingsMap = reviews
+            .groupBy { it.destinationId }
+            .mapNotNull { (destId, list) -> list.toRatingSummary()?.let { destId to it } }
+            .toMap()
         ExploreUiState(
             query = query,
             selectedCategory = category,
             destinations = filtered,
-            favoriteIds = favoriteIds
+            favoriteIds = favoriteIds,
+            ratingsByDestination = ratingsMap
         )
     }.stateIn(
         scope = viewModelScope,

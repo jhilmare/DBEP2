@@ -101,6 +101,7 @@ fun ExploreScreen(
                     DestinationSummaryCard(
                         destination = destination,
                         isFavorite = destination.id in state.favoriteIds,
+                        ratingSummary = state.ratingsByDestination[destination.id],
                         onClick = { onOpenDestination(destination.id) },
                         onToggleFavorite = { viewModel.toggleFavorite(destination.id) }
                     )
