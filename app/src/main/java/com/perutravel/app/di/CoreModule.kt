@@ -13,7 +13,9 @@ import com.perutravel.app.core.database.dao.FavoriteDao
 import com.perutravel.app.core.database.dao.ItineraryItemDao
 import com.perutravel.app.core.database.dao.ReviewDao
 import com.perutravel.app.core.database.dao.TripDao
+import com.perutravel.app.core.network.AuthInterceptor
 import com.perutravel.app.core.network.NetworkConfig
+import com.perutravel.app.core.network.api.PeruTravelApiService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -50,7 +52,7 @@ object CoreModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
+    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BASIC
@@ -61,6 +63,7 @@ object CoreModule {
         return OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
+            .addInterceptor(authInterceptor)
             .addInterceptor(logging)
             .build()
     }
@@ -79,6 +82,11 @@ object CoreModule {
             .addConverterFactory(json.asConverterFactory(contentType))
             .build()
     }
+
+    @Provides
+    @Singleton
+    fun providePeruTravelApiService(retrofit: Retrofit): PeruTravelApiService =
+        retrofit.create(PeruTravelApiService::class.java)
 
     @Provides
     @Singleton

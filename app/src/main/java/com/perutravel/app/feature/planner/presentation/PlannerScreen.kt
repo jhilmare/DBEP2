@@ -20,11 +20,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -65,6 +68,7 @@ import com.perutravel.app.core.designsystem.PeruTravelEmptyState
 import com.perutravel.app.core.designsystem.SectionHeader
 import com.perutravel.app.feature.booking.domain.Booking
 import com.perutravel.app.feature.destination.domain.Destination
+import com.perutravel.app.feature.planner.domain.ItineraryItem
 import com.perutravel.app.feature.planner.domain.Trip
 import com.perutravel.app.feature.planner.domain.TripValidator
 import java.text.SimpleDateFormat
@@ -78,6 +82,7 @@ fun PlannerScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showNewTripDialog by remember { mutableStateOf(false) }
+    var tripToEdit by remember { mutableStateOf<Trip?>(null) }
     var activeTripForActivity by remember { mutableStateOf<Trip?>(null) }
     var selectedBookingForDetail by remember { mutableStateOf<Booking?>(null) }
     var tripToDelete by remember { mutableStateOf<Trip?>(null) }
@@ -177,11 +182,18 @@ fun PlannerScreen(
                         TripCard(
                             trip = trip,
                             destinationNamesById = destinationNamesById,
+                            onEditTrip = {
+                                viewModel.clearValidationError()
+                                tripToEdit = trip
+                            },
                             onAddActivity = {
                                 viewModel.clearValidationError()
                                 activeTripForActivity = trip
                             },
                             onDeleteTrip = { tripToDelete = trip },
+                            onMoveActivityDay = { item, delta ->
+                                viewModel.moveActivityDay(trip, item, delta)
+                            },
                             onDeleteActivity = { itemId -> activityIdToDelete = itemId }
                         )
                     }
@@ -252,6 +264,7 @@ fun PlannerScreen(
     selectedBookingForDetail?.let { booking ->
         BookingDetailDialog(
             booking = booking,
+            currencyCode = state.currencyCode,
             onDismiss = { selectedBookingForDetail = null },
             onGoToBookingScreen = {
                 selectedBookingForDetail = null
@@ -270,6 +283,21 @@ fun PlannerScreen(
             onConfirm = { title, startDate, daysCount, notes ->
                 val created = viewModel.createTrip(title, startDate, daysCount, notes)
                 if (created) showNewTripDialog = false
+            }
+        )
+    }
+
+    tripToEdit?.let { editing ->
+        NewTripDialog(
+            initialTrip = editing,
+            validationError = state.validationError,
+            onDismiss = {
+                viewModel.clearValidationError()
+                tripToEdit = null
+            },
+            onConfirm = { title, startDate, daysCount, notes ->
+                val updated = viewModel.updateTrip(editing, title, startDate, daysCount, notes)
+                if (updated) tripToEdit = null
             }
         )
     }
@@ -380,6 +408,7 @@ private fun BookingPlanCard(
 @Composable
 private fun BookingDetailDialog(
     booking: Booking,
+    currencyCode: String,
     onDismiss: () -> Unit,
     onGoToBookingScreen: () -> Unit
 ) {
@@ -417,7 +446,7 @@ private fun BookingDetailDialog(
                 Text("• Correo de contacto: ${booking.userEmail}", style = MaterialTheme.typography.bodyMedium)
                 Text("• Fecha del Tour: ${booking.bookingDateIso}", style = MaterialTheme.typography.bodyMedium)
                 Text("• Pasajeros incluidos: ${booking.numberOfTravelers}", style = MaterialTheme.typography.bodyMedium)
-                Text("• Monto total abonado: ${CurrencyFormatter.format(booking.totalPricePen, state.currencyCode)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("• Monto total abonado: ${CurrencyFormatter.format(booking.totalPricePen, currencyCode)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Text("• Estado actual: ${booking.status.label}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 Text("• Fecha de registro: ${booking.createdAtIso}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -445,8 +474,10 @@ private fun BookingDetailDialog(
 private fun TripCard(
     trip: Trip,
     destinationNamesById: Map<String, String>,
+    onEditTrip: () -> Unit,
     onAddActivity: () -> Unit,
     onDeleteTrip: () -> Unit,
+    onMoveActivityDay: (ItineraryItem, Int) -> Unit,
     onDeleteActivity: (String) -> Unit
 ) {
     ElevatedCard(
@@ -487,12 +518,21 @@ private fun TripCard(
                         )
                     }
                 }
-                IconButton(onClick = onDeleteTrip) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = "Eliminar viaje",
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onEditTrip) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = "Editar viaje",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = onDeleteTrip) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = "Eliminar viaje",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
 
@@ -541,11 +581,41 @@ private fun TripCard(
                                         )
                                     }
                                 }
-                                IconButton(onClick = { onDeleteActivity(item.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = "Eliminar actividad"
-                                    )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (trip.daysCount > 1) {
+                                        IconButton(
+                                            onClick = { onMoveActivityDay(item, -1) },
+                                            enabled = item.dayNumber > 1,
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.ArrowUpward,
+                                                contentDescription = "Mover al día anterior",
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onMoveActivityDay(item, 1) },
+                                            enabled = item.dayNumber < trip.daysCount,
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.ArrowDownward,
+                                                contentDescription = "Mover al día siguiente",
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteActivity(item.id) },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = "Eliminar actividad",
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -600,18 +670,20 @@ private fun PendingServicesNoteCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun NewTripDialog(
+    initialTrip: Trip? = null,
     validationError: String?,
     onDismiss: () -> Unit,
     onConfirm: (title: String, startDateIso: String, daysCount: Int, notes: String) -> Unit
 ) {
+    val isEditing = initialTrip != null
     val todayIso = remember {
         SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
     }
 
-    var title by remember { mutableStateOf("") }
-    var startDate by remember { mutableStateOf(todayIso) }
-    var daysCount by remember { mutableIntStateOf(4) }
-    var notes by remember { mutableStateOf("") }
+    var title by remember(initialTrip) { mutableStateOf(initialTrip?.title ?: "") }
+    var startDate by remember(initialTrip) { mutableStateOf(initialTrip?.startDateIso ?: todayIso) }
+    var daysCount by remember(initialTrip) { mutableIntStateOf(initialTrip?.daysCount ?: 4) }
+    var notes by remember(initialTrip) { mutableStateOf(initialTrip?.notes ?: "") }
 
     val computedEndDateIso = remember(startDate, daysCount) {
         TripValidator.computeEndDateIso(startDate, daysCount)
@@ -622,13 +694,16 @@ private fun NewTripDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Outlined.CalendarMonth,
+                    if (isEditing) Icons.Outlined.Edit else Icons.Outlined.CalendarMonth,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("Crear Nuevo Itinerario", fontWeight = FontWeight.Bold)
+                Text(
+                    if (isEditing) "Editar Itinerario" else "Crear Nuevo Itinerario",
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         text = {
@@ -638,48 +713,50 @@ private fun NewTripDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    text = "Selecciona una plantilla de ejemplo o completa tus datos:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (!isEditing) {
+                    Text(
+                        text = "Selecciona una plantilla de ejemplo o completa tus datos:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
-                // Plantillas rápidas de ejemplo
-                Text("Plantillas de ejemplo:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item {
-                        AssistChip(
-                            onClick = {
-                                title = "Ruta Cusco y Machupicchu"
-                                notes = "Recorrido por Sacsayhuamán, Valle Sagrado y tren a Machupicchu."
-                                daysCount = 4
-                            },
-                            label = { Text("Cusco (4 Días)") }
-                        )
+                    // Plantillas rápidas de ejemplo
+                    Text("Plantillas de ejemplo:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item {
+                            AssistChip(
+                                onClick = {
+                                    title = "Ruta Cusco y Machupicchu"
+                                    notes = "Recorrido por Sacsayhuamán, Valle Sagrado y tren a Machupicchu."
+                                    daysCount = 4
+                                },
+                                label = { Text("Cusco (4 Días)") }
+                            )
+                        }
+                        item {
+                            AssistChip(
+                                onClick = {
+                                    title = "Arequipa y Cañón del Colca"
+                                    notes = "Ciudad Blanca, Monasterio Santa Catalina y mirador de Cóndores."
+                                    daysCount = 3
+                                },
+                                label = { Text("Arequipa (3 Días)") }
+                            )
+                        }
+                        item {
+                            AssistChip(
+                                onClick = {
+                                    title = "Puno y Lago Titicaca"
+                                    notes = "Navegación a Islas Flotantes de Uros y Taquile."
+                                    daysCount = 3
+                                },
+                                label = { Text("Puno (3 Días)") }
+                            )
+                        }
                     }
-                    item {
-                        AssistChip(
-                            onClick = {
-                                title = "Arequipa y Cañón del Colca"
-                                notes = "Ciudad Blanca, Monasterio Santa Catalina y mirador de Cóndores."
-                                daysCount = 3
-                            },
-                            label = { Text("Arequipa (3 Días)") }
-                        )
-                    }
-                    item {
-                        AssistChip(
-                            onClick = {
-                                title = "Puno y Lago Titicaca"
-                                notes = "Navegación a Islas Flotantes de Uros y Taquile."
-                                daysCount = 3
-                            },
-                            label = { Text("Puno (3 Días)") }
-                        )
-                    }
+
+                    HorizontalDivider()
                 }
-
-                HorizontalDivider()
 
                 // Título del viaje
                 OutlinedTextField(
@@ -775,7 +852,7 @@ private fun NewTripDialog(
         },
         confirmButton = {
             Button(onClick = { onConfirm(title, startDate, daysCount, notes) }) {
-                Text("Crear Itinerario")
+                Text(if (isEditing) "Guardar Cambios" else "Crear Itinerario")
             }
         },
         dismissButton = {

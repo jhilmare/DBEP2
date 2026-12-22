@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
@@ -69,10 +70,12 @@ fun DestinationDetailScreen(
     var showReviewDialog by remember { mutableStateOf(false) }
 
     if (showReviewDialog) {
-        AddReviewDialog(
+        val existingReview = (uiState as? UiState.Success)?.data?.userReview
+        AddOrEditReviewDialog(
+            existingReview = existingReview,
             onDismiss = { showReviewDialog = false },
             onSubmit = { rating, comment ->
-                viewModel.addReview(rating, comment)
+                viewModel.saveOrUpdateReview(rating, comment)
                 showReviewDialog = false
             }
         )
@@ -238,12 +241,12 @@ fun DestinationDetailScreen(
                             )
                             TextButton(onClick = { showReviewDialog = true }) {
                                 Icon(
-                                    imageVector = Icons.Filled.Star,
+                                    imageVector = if (data.userReview != null) Icons.Outlined.Edit else Icons.Filled.Star,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Calificar")
+                                Text(if (data.userReview != null) "Editar mi reseña" else "Calificar")
                             }
                         }
                     }
@@ -258,9 +261,11 @@ fun DestinationDetailScreen(
                         }
                     } else {
                         items(data.reviews, key = { it.id }) { review ->
+                            val isOwnReview = review.userId == data.currentUserId
                             ReviewCard(
                                 review = review,
-                                canDelete = review.userId == data.currentUserId,
+                                isOwnReview = isOwnReview,
+                                onEdit = { showReviewDialog = true },
                                 onDelete = { viewModel.deleteReview(review.id) }
                             )
                         }
@@ -274,7 +279,8 @@ fun DestinationDetailScreen(
 @Composable
 private fun ReviewCard(
     review: Review,
-    canDelete: Boolean,
+    isOwnReview: Boolean,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
@@ -295,7 +301,7 @@ private fun ReviewCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = review.userName,
+                        text = if (isOwnReview) "${review.userName} (Tú)" else review.userName,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -314,7 +320,18 @@ private fun ReviewCard(
                             modifier = Modifier.size(16.dp)
                         )
                     }
-                    if (canDelete) {
+                    if (isOwnReview) {
+                        IconButton(
+                            onClick = onEdit,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = "Editar reseña",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         IconButton(
                             onClick = onDelete,
                             modifier = Modifier.size(32.dp)
@@ -339,16 +356,17 @@ private fun ReviewCard(
 }
 
 @Composable
-private fun AddReviewDialog(
+private fun AddOrEditReviewDialog(
+    existingReview: Review?,
     onDismiss: () -> Unit,
     onSubmit: (rating: Int, comment: String) -> Unit
 ) {
-    var selectedRating by remember { mutableIntStateOf(5) }
-    var comment by remember { mutableStateOf("") }
+    var selectedRating by remember(existingReview) { mutableIntStateOf(existingReview?.rating ?: 5) }
+    var comment by remember(existingReview) { mutableStateOf(existingReview?.comment ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Calificar destino") },
+        title = { Text(if (existingReview != null) "Editar mi reseña" else "Calificar destino") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -386,7 +404,7 @@ private fun AddReviewDialog(
                 onClick = { onSubmit(selectedRating, comment) },
                 enabled = comment.trim().isNotEmpty()
             ) {
-                Text("Publicar")
+                Text(if (existingReview != null) "Guardar cambios" else "Publicar")
             }
         },
         dismissButton = {

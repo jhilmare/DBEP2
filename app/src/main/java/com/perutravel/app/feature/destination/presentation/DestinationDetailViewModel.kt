@@ -29,7 +29,8 @@ data class DestinationDetailUiData(
     val isFavorite: Boolean,
     val reviews: List<Review>,
     val ratingSummary: DestinationRatingSummary?,
-    val currentUserId: String
+    val currentUserId: String,
+    val userReview: Review?
 )
 
 @HiltViewModel
@@ -41,10 +42,18 @@ class DestinationDetailViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val destinationId: String = checkNotNull(savedStateHandle["destinationId"])
+    private var cachedUserName: String = "Viajero Invitado"
+    private var cachedUserId: String = "guest_local"
 
     init {
         viewModelScope.launch {
             reviewRepository.ensureSeedReviews()
+        }
+        viewModelScope.launch {
+            authRepository.currentUser.collect { user ->
+                cachedUserId = user?.id ?: "guest_local"
+                cachedUserName = user?.name ?: "Viajero Invitado"
+            }
         }
     }
 
@@ -57,13 +66,15 @@ class DestinationDetailViewModel @Inject constructor(
         if (destination == null) {
             UiState.Error(AppError.NotFound("No encontramos el destino seleccionado."), isRetryable = false)
         } else {
+            val activeUserId = user?.id ?: "guest_local"
             UiState.Success(
                 DestinationDetailUiData(
                     destination = destination,
                     isFavorite = isFavorite,
                     reviews = reviews,
                     ratingSummary = reviews.toRatingSummary(),
-                    currentUserId = user?.id ?: "guest_local"
+                    currentUserId = activeUserId,
+                    userReview = reviews.firstOrNull { it.userId == activeUserId }
                 )
             )
         }
@@ -73,30 +84,23 @@ class DestinationDetailViewModel @Inject constructor(
         initialValue = UiState.Loading
     )
 
-    private var cachedUserName: String = "Viajero Invitado"
-    private var cachedUserId: String = "guest_local"
-
-    init {
-        viewModelScope.launch {
-            authRepository.currentUser.collect { user ->
-                cachedUserId = user?.id ?: "guest_local"
-                cachedUserName = user?.name ?: "Viajero Invitado"
-            }
-        }
-    }
-
     fun toggleFavorite() {
         viewModelScope.launch {
             destinationRepository.toggleFavorite(destinationId)
         }
     }
 
-    fun addReview(rating: Int, comment: String) {
+    /**
+     * Registra una nueva reseña o actualiza la reseña existente del mismo usuario
+     * para evitar duplicados por destino (RF-10).
+     */
+    fun saveOrUpdateReview(rating: Int, comment: String) {
         val cleanComment = comment.trim()
         if (cleanComment.isEmpty()) return
+        val existing = (uiState.value as? UiState.Success)?.data?.userReview
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         val review = Review(
-            id = "rev_${UUID.randomUUID().toString().take(8)}",
+            id = existing?.id ?: "rev_${UUID.randomUUID().toString().take(8)}",
             destinationId = destinationId,
             userId = cachedUserId,
             userName = cachedUserName,

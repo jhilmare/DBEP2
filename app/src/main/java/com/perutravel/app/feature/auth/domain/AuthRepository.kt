@@ -14,5 +14,6 @@ interface AuthRepository {
         photoUrl: String?
     ): AppResult<User>
     suspend fun loginAsGuest(): AppResult<User>
+    suspend fun updateUserName(newName: String): AppResult<User>
     suspend fun logout()
 }

@@ -15,5 +15,6 @@ data class User(
     val name: String,
     val email: String,
     val photoUrl: String? = null,
-    val provider: AuthProvider = AuthProvider.EMAIL
+    val provider: AuthProvider = AuthProvider.EMAIL,
+    val role: String = "USER"
 )

@@ -116,6 +116,33 @@ class PlannerViewModel @Inject constructor(
         return true
     }
 
+    fun updateTrip(
+        existingTrip: Trip,
+        title: String,
+        startDateIso: String,
+        daysCount: Int,
+        notes: String
+    ): Boolean {
+        val error = TripValidator.validateTripInput(title, startDateIso, daysCount)
+        if (error != null) {
+            validationErrorFlow.value = error
+            return false
+        }
+        val endDateIso = TripValidator.computeEndDateIso(startDateIso, daysCount)
+        val updated = existingTrip.copy(
+            title = title.trim(),
+            startDateIso = startDateIso.trim(),
+            endDateIso = endDateIso,
+            daysCount = daysCount,
+            notes = notes.trim()
+        )
+        viewModelScope.launch {
+            tripRepository.saveTrip(updated)
+        }
+        validationErrorFlow.value = null
+        return true
+    }
+
     fun deleteTrip(tripId: String) {
         viewModelScope.launch {
             tripRepository.deleteTrip(tripId)
@@ -149,6 +176,18 @@ class PlannerViewModel @Inject constructor(
         }
         validationErrorFlow.value = null
         return true
+    }
+
+    /**
+     * Reordena una actividad moviéndola al día anterior (-1) o siguiente (+1)
+     * dentro de los límites del itinerario (RF-08).
+     */
+    fun moveActivityDay(trip: Trip, item: ItineraryItem, delta: Int) {
+        val newDay = (item.dayNumber + delta).coerceIn(1, trip.daysCount)
+        if (newDay == item.dayNumber) return
+        viewModelScope.launch {
+            tripRepository.saveItineraryItem(item.copy(dayNumber = newDay))
+        }
     }
 
     fun deleteActivity(itemId: String) {

@@ -31,6 +31,7 @@ class PreferencesDataStore @Inject constructor(
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val CURRENT_USER_JSON = stringPreferencesKey("current_user_json")
         val REGISTERED_USERS_JSON = stringPreferencesKey("registered_users_json")
+        val AUTH_TOKEN = stringPreferencesKey("auth_token")
     }
 
     val userPreferences: Flow<UserPreferences> = context.userPreferencesDataStore.data
@@ -61,6 +62,22 @@ class PreferencesDataStore @Inject constructor(
             if (exception is IOException) emit(emptyPreferences()) else throw exception
         }
         .map { prefs -> prefs[Keys.REGISTERED_USERS_JSON] }
+
+    val authToken: Flow<String?> = context.userPreferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { prefs -> prefs[Keys.AUTH_TOKEN] }
+
+    suspend fun saveAuthToken(token: String?) {
+        context.userPreferencesDataStore.edit { prefs ->
+            if (token == null) {
+                prefs.remove(Keys.AUTH_TOKEN)
+            } else {
+                prefs[Keys.AUTH_TOKEN] = token
+            }
+        }
+    }
 
     suspend fun saveCurrentUserJson(jsonString: String?) {
         context.userPreferencesDataStore.edit { prefs ->

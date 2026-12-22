@@ -22,8 +22,16 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "API_HOST", "\"10.0.2.2\"")
+            buildConfigField("int", "API_PORT", "8080")
+            buildConfigField("boolean", "API_USE_HTTPS", "false")
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField("String", "API_HOST", "\"api.perutravel.app\"")
+            buildConfigField("int", "API_PORT", "443")
+            buildConfigField("boolean", "API_USE_HTTPS", "true")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -82,6 +90,9 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
+
+    // Mapa OpenStreetMap (sin necesidad de API key)
+    implementation(libs.osmdroid)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

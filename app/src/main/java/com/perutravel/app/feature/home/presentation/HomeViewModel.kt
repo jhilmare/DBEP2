@@ -15,10 +15,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
+
+data class RecommendedDestination(
+    val destination: Destination,
+    val reason: String
+)
 
 data class HomeUiData(
     val featuredDestinations: List<Destination>,
+    val recommendations: List<RecommendedDestination>,
     val favoriteIds: Set<String>,
     val ratingsByDestination: Map<String, DestinationRatingSummary>,
     val checklistCompleted: Int,
@@ -53,9 +60,45 @@ class HomeViewModel @Inject constructor(
                 .groupBy { it.destinationId }
                 .mapNotNull { (destId, list) -> list.toRatingSummary()?.let { destId to it } }
                 .toMap()
+
+            val favoriteCategories = destinations
+                .filter { it.id in favoriteIds }
+                .map { it.category }
+                .toSet()
+
+            val recommended = buildList {
+                // Regla 1: Destinos no favoritos que coincidan con las categorías favoritas del usuario
+                destinations
+                    .filter { it.id !in favoriteIds && it.category in favoriteCategories }
+                    .forEach { dest ->
+                        add(
+                            RecommendedDestination(
+                                destination = dest,
+                                reason = "Por tu interés en ${dest.category.label}"
+                            )
+                        )
+                    }
+
+                // Regla 2: Completar con los destinos mejor calificados
+                val alreadyAddedIds = map { it.destination.id }.toSet()
+                destinations
+                    .filter { it.id !in alreadyAddedIds }
+                    .sortedByDescending { ratingsMap[it.id]?.averageRating ?: 0.0 }
+                    .forEach { dest ->
+                        val summary = ratingsMap[dest.id]
+                        val reason = if (summary != null) {
+                            "Muy valorado (${String.format(Locale.US, "%.1f", summary.averageRating)} ★)"
+                        } else {
+                            "Destino destacado de ${dest.region}"
+                        }
+                        add(RecommendedDestination(destination = dest, reason = reason))
+                    }
+            }.take(3)
+
             UiState.Success(
                 HomeUiData(
                     featuredDestinations = destinations.take(4),
+                    recommendations = recommended,
                     favoriteIds = favoriteIds,
                     ratingsByDestination = ratingsMap,
                     checklistCompleted = checklist.count { it.isChecked },

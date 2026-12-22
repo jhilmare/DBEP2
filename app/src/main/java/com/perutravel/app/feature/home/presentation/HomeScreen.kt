@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Search
@@ -55,6 +57,8 @@ fun HomeScreen(
     onOpenExplore: () -> Unit,
     onOpenDestination: (String) -> Unit,
     onOpenGuide: () -> Unit,
+    onOpenBusinesses: () -> Unit = {},
+    onOpenMap: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,9 +124,11 @@ fun HomeScreen(
                 }
 
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(onClick = onOpenExplore, label = { Text("Explorar catálogo") })
-                        AssistChip(onClick = onOpenGuide, label = { Text("Guía digital") })
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item { AssistChip(onClick = onOpenExplore, label = { Text("Explorar catálogo") }) }
+                        item { AssistChip(onClick = onOpenMap, label = { Text("Mapa GPS") }) }
+                        item { AssistChip(onClick = onOpenBusinesses, label = { Text("Negocios Puno") }) }
+                        item { AssistChip(onClick = onOpenGuide, label = { Text("Guía digital") }) }
                     }
                 }
 
@@ -177,6 +183,58 @@ fun HomeScreen(
                                         .height(8.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                 )
+                            }
+                        }
+                    }
+                }
+
+                if (state.data.recommendations.isNotEmpty()) {
+                    item {
+                        SectionHeader(title = "Recomendados para ti")
+                    }
+                    item {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(state.data.recommendations, key = { it.destination.id }) { rec ->
+                                Card(
+                                    modifier = Modifier
+                                        .width(240.dp)
+                                        .clickable { onOpenDestination(rec.destination.id) },
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.AutoAwesome,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = rec.reason,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
+                                        Text(
+                                            text = rec.destination.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            text = "${rec.destination.region} · ${rec.destination.category.label}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

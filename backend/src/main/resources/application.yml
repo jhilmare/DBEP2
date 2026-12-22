@@ -1,0 +1,26 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: perutravel-backend
+  datasource:
+    url: jdbc:sqlite:${SQLITE_DB_PATH:./data/perutravel.db}?foreign_keys=on
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 1
+      connection-init-sql: PRAGMA foreign_keys = ON;
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+
+app:
+  jwt:
+    # Cambiar mediante variable de entorno JWT_SECRET en producción
+    secret: ${JWT_SECRET:PeruTravelSuperSecretKeyForLocalAcademicDemo2026MustBeLongEnough}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: "*"

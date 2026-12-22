@@ -4,6 +4,8 @@ import com.perutravel.app.feature.auth.data.AuthRepositoryImpl
 import com.perutravel.app.feature.auth.domain.AuthRepository
 import com.perutravel.app.feature.booking.data.BookingRepositoryImpl
 import com.perutravel.app.feature.booking.domain.BookingRepository
+import com.perutravel.app.feature.businesses.data.BusinessRepository
+import com.perutravel.app.feature.businesses.data.BusinessRepositoryImpl
 import com.perutravel.app.feature.destination.data.DestinationRepositoryImpl
 import com.perutravel.app.feature.destination.data.ReviewRepositoryImpl
 import com.perutravel.app.feature.destination.domain.DestinationRepository
@@ -33,6 +35,12 @@ abstract class RepositoryModule {
     abstract fun bindBookingRepository(
         impl: BookingRepositoryImpl
     ): BookingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBusinessRepository(
+        impl: BusinessRepositoryImpl
+    ): BusinessRepository
 
     @Binds
     @Singleton

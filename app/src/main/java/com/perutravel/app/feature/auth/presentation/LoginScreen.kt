@@ -53,7 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (isAdmin: Boolean) -> Unit,
     onNavigateToRegister: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel()
 ) {
@@ -63,8 +63,9 @@ fun LoginScreen(
     var showGoogleFallbackDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.loggedInUser) {
-        if (state.loggedInUser != null) {
-            onLoginSuccess()
+        val logged = state.loggedInUser
+        if (logged != null) {
+            onLoginSuccess(logged.role.equals("ADMIN", ignoreCase = true))
         }
     }
 

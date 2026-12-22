@@ -81,6 +81,12 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun updateUserName(newName: String) {
+        viewModelScope.launch {
+            authRepository.updateUserName(newName)
+        }
+    }
+
     fun logout() {
         viewModelScope.launch {
             authRepository.logout()
