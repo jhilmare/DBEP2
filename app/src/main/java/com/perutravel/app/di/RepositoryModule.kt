@@ -1,5 +1,9 @@
 package com.perutravel.app.di
 
+import com.perutravel.app.feature.auth.data.AuthRepositoryImpl
+import com.perutravel.app.feature.auth.domain.AuthRepository
+import com.perutravel.app.feature.booking.data.BookingRepositoryImpl
+import com.perutravel.app.feature.booking.domain.BookingRepository
 import com.perutravel.app.feature.destination.data.DestinationRepositoryImpl
 import com.perutravel.app.feature.destination.domain.DestinationRepository
 import com.perutravel.app.feature.guide.data.GuideRepositoryImpl
@@ -15,6 +19,18 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(
+        impl: AuthRepositoryImpl
+    ): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBookingRepository(
+        impl: BookingRepositoryImpl
+    ): BookingRepository
 
     @Binds
     @Singleton

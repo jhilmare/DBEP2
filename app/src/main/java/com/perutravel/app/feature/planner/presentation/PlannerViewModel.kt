@@ -2,6 +2,8 @@ package com.perutravel.app.feature.planner.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.perutravel.app.feature.booking.domain.Booking
+import com.perutravel.app.feature.booking.domain.BookingRepository
 import com.perutravel.app.feature.destination.domain.Destination
 import com.perutravel.app.feature.destination.domain.DestinationRepository
 import com.perutravel.app.feature.planner.domain.ItineraryItem
@@ -20,6 +22,7 @@ import javax.inject.Inject
 
 data class PlannerUiState(
     val trips: List<Trip> = emptyList(),
+    val bookings: List<Booking> = emptyList(),
     val destinations: List<Destination> = emptyList(),
     val validationError: String? = null
 )
@@ -27,7 +30,8 @@ data class PlannerUiState(
 @HiltViewModel
 class PlannerViewModel @Inject constructor(
     private val tripRepository: TripRepository,
-    private val destinationRepository: DestinationRepository
+    private val destinationRepository: DestinationRepository,
+    private val bookingRepository: BookingRepository
 ) : ViewModel() {
 
     private val validationErrorFlow = MutableStateFlow<String?>(null)
@@ -40,11 +44,13 @@ class PlannerViewModel @Inject constructor(
 
     val uiState: StateFlow<PlannerUiState> = combine(
         tripRepository.observeTrips(),
+        bookingRepository.observeAllBookings(),
         destinationRepository.observeDestinations(),
         validationErrorFlow
-    ) { trips, destinations, error ->
+    ) { trips, bookings, destinations, error ->
         PlannerUiState(
             trips = trips,
+            bookings = bookings,
             destinations = destinations,
             validationError = error
         )

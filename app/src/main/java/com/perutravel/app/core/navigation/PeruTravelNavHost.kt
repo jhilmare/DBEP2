@@ -18,6 +18,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.perutravel.app.feature.auth.presentation.LoginScreen
+import com.perutravel.app.feature.auth.presentation.RegisterScreen
 import com.perutravel.app.feature.booking.presentation.BookingScreen
 import com.perutravel.app.feature.destination.presentation.DestinationDetailScreen
 import com.perutravel.app.feature.explore.presentation.ExploreScreen
@@ -94,17 +96,44 @@ fun PeruTravelAppRoot() {
                 )
             }
             composable<PlannerRoute> {
-                PlannerScreen()
+                PlannerScreen(
+                    onOpenBooking = { id -> navController.navigate(BookingRoute(id)) }
+                )
             }
             composable<TripsRoute> {
                 TripsScreen(
                     onOpenExplore = { navController.navigate(ExploreRoute) },
                     onOpenPlanner = { navController.navigate(PlannerRoute) },
-                    onOpenDestination = { id -> navController.navigate(DestinationDetailRoute(id)) }
+                    onOpenDestination = { id -> navController.navigate(DestinationDetailRoute(id)) },
+                    onOpenBooking = { id -> navController.navigate(BookingRoute(id)) }
                 )
             }
             composable<ProfileRoute> {
-                ProfileScreen()
+                ProfileScreen(
+                    onNavigateToLogin = { navController.navigate(LoginRoute) }
+                )
+            }
+            composable<LoginRoute> {
+                LoginScreen(
+                    onLoginSuccess = {
+                        navController.navigate(HomeRoute) {
+                            popUpTo(HomeRoute) { inclusive = true }
+                        }
+                    },
+                    onNavigateToRegister = {
+                        navController.navigate(RegisterRoute)
+                    }
+                )
+            }
+            composable<RegisterRoute> {
+                RegisterScreen(
+                    onBack = { navController.popBackStack() },
+                    onRegisterSuccess = {
+                        navController.navigate(HomeRoute) {
+                            popUpTo(HomeRoute) { inclusive = true }
+                        }
+                    }
+                )
             }
             composable<DestinationDetailRoute> {
                 DestinationDetailScreen(

@@ -41,6 +41,12 @@ data object GuideRoute
 @Serializable
 data class BookingRoute(val destinationId: String)
 
+@Serializable
+data object LoginRoute
+
+@Serializable
+data object RegisterRoute
+
 enum class TopLevelDestination(
     val label: String,
     val selectedIcon: ImageVector,

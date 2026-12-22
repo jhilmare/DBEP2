@@ -6,6 +6,7 @@ import com.perutravel.app.BuildConfig
 import com.perutravel.app.core.common.DefaultDispatcherProvider
 import com.perutravel.app.core.common.DispatcherProvider
 import com.perutravel.app.core.database.PeruTravelDatabase
+import com.perutravel.app.core.database.dao.BookingDao
 import com.perutravel.app.core.database.dao.ChecklistItemDao
 import com.perutravel.app.core.database.dao.DestinationDao
 import com.perutravel.app.core.database.dao.FavoriteDao
@@ -108,4 +109,8 @@ object CoreModule {
     @Provides
     fun provideChecklistItemDao(database: PeruTravelDatabase): ChecklistItemDao =
         database.checklistItemDao()
+
+    @Provides
+    fun provideBookingDao(database: PeruTravelDatabase): BookingDao =
+        database.bookingDao()
 }

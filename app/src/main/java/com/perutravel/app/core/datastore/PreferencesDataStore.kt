@@ -29,6 +29,8 @@ class PreferencesDataStore @Inject constructor(
         val CURRENCY_CODE = stringPreferencesKey("currency_code")
         val OFFLINE_MODE_ONLY = booleanPreferencesKey("offline_mode_only")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val CURRENT_USER_JSON = stringPreferencesKey("current_user_json")
+        val REGISTERED_USERS_JSON = stringPreferencesKey("registered_users_json")
     }
 
     val userPreferences: Flow<UserPreferences> = context.userPreferencesDataStore.data
@@ -47,6 +49,34 @@ class PreferencesDataStore @Inject constructor(
                 onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false
             )
         }
+
+    val currentUserJson: Flow<String?> = context.userPreferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { prefs -> prefs[Keys.CURRENT_USER_JSON] }
+
+    val registeredUsersJson: Flow<String?> = context.userPreferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { prefs -> prefs[Keys.REGISTERED_USERS_JSON] }
+
+    suspend fun saveCurrentUserJson(jsonString: String?) {
+        context.userPreferencesDataStore.edit { prefs ->
+            if (jsonString == null) {
+                prefs.remove(Keys.CURRENT_USER_JSON)
+            } else {
+                prefs[Keys.CURRENT_USER_JSON] = jsonString
+            }
+        }
+    }
+
+    suspend fun saveRegisteredUsersJson(jsonString: String) {
+        context.userPreferencesDataStore.edit { prefs ->
+            prefs[Keys.REGISTERED_USERS_JSON] = jsonString
+        }
+    }
 
     suspend fun setCurrencyCode(currencyCode: String) {
         context.userPreferencesDataStore.edit { prefs ->

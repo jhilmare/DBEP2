@@ -2,6 +2,8 @@ package com.perutravel.app.feature.trips.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.perutravel.app.feature.booking.domain.Booking
+import com.perutravel.app.feature.booking.domain.BookingRepository
 import com.perutravel.app.feature.destination.domain.Destination
 import com.perutravel.app.feature.destination.domain.DestinationRepository
 import com.perutravel.app.feature.planner.domain.Trip
@@ -16,22 +18,26 @@ import javax.inject.Inject
 
 data class TripsUiState(
     val trips: List<Trip> = emptyList(),
+    val bookings: List<Booking> = emptyList(),
     val favoriteDestinations: List<Destination> = emptyList()
 )
 
 @HiltViewModel
 class TripsViewModel @Inject constructor(
     private val destinationRepository: DestinationRepository,
-    tripRepository: TripRepository
+    tripRepository: TripRepository,
+    bookingRepository: BookingRepository
 ) : ViewModel() {
 
     val uiState: StateFlow<TripsUiState> = combine(
         tripRepository.observeTrips(),
+        bookingRepository.observeAllBookings(),
         destinationRepository.observeDestinations(),
         destinationRepository.observeFavoriteIds()
-    ) { trips, destinations, favoriteIds ->
+    ) { trips, bookings, destinations, favoriteIds ->
         TripsUiState(
             trips = trips,
+            bookings = bookings,
             favoriteDestinations = destinations.filter { it.id in favoriteIds }
         )
     }.stateIn(
